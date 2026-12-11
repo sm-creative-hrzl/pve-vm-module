@@ -1,39 +1,20 @@
 ###############################################################################
-# Proxmox Talos VM
-#
-# Downloads the Talos nocloud ISO to Proxmox once, then creates a single VM
-# that boots from it into maintenance mode. From there a machine config can be
-# applied with:
-#   talosctl apply-config --insecure -n <ip_address> --file <machine.yaml>
+# Proxmox VM — recipe-driven (talos | linux | win11 | custom)
+# The ISO must already be uploaded to the node's ISO datastore.
 ###############################################################################
 
-# locals {
-#   talos_iso_url = coalesce(
-#     var.talos_iso_url,
-#     "https://factory.talos.dev/image/${var.talos_image_factory_schematic}/${var.talos_version}/nocloud-amd64.iso",
-#   )
-# }
-
-# resource "proxmox_virtual_environment_download_file" "talos_iso" {
-#   content_type = "iso"
-#   datastore_id = var.iso_datastore_id
-#   node_name    = var.pve_node
-
-#   url       = local.talos_iso_url
-#   file_name = "talos-${var.talos_version}-nocloud-amd64.iso"
-
-#   # Avoid re-downloading on every apply once the image is present.
-#   overwrite = false
-# }
-
-module "talos_vm" {
+module "vm" {
   source = "./pve-vm"
 
-  pve_node    = var.pve_node
-  name        = var.vm_name
-  vmid        = var.vmid
-  description = var.vm_description
-  tags        = var.tags
+  vm_type       = var.vm_type
+  custom_recipe = var.custom_recipe
+  iso_file_name = var.iso_file_name
+
+  pve_node      = var.pve_node
+  workload_name = var.workload_name
+  vmid          = var.vmid
+  description   = var.vm_description
+  tags          = var.tags
 
   iso_datastore_id = var.iso_datastore_id
 
@@ -44,7 +25,6 @@ module "talos_vm" {
 
   datastore_id           = var.vm_datastore_id
   cloudinit_datastore_id = var.cloudinit_datastore_id
-  disk_interface         = var.disk_interface
 
   network_bridge = var.network_bridge
   vlan_id        = var.vlan_id

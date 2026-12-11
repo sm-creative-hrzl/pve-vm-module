@@ -37,3 +37,5 @@ override.tf.json
 terraform.rc
 
 .claude
+# Provider lock (macOS-only hashes break the linux runner; same as talos-kubernetes repo)
+.terraform.lock.hcl
