@@ -60,6 +60,12 @@ variable "vmid" {
   default     = null
 }
 
+variable "smbios_uuid" {
+  description = "Optional fixed SMBIOS UUID (e.g. so Omni can pre-register the machine). null = Proxmox generates one."
+  type        = string
+  default     = null
+}
+
 variable "description" {
   description = "Human-readable VM description."
   type        = string

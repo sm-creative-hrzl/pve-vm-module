@@ -70,6 +70,13 @@ resource "proxmox_virtual_environment_vm" "this" {
     }
   }
 
+  dynamic "smbios" {
+    for_each = var.smbios_uuid == null ? [] : [1]
+    content {
+      uuid = var.smbios_uuid
+    }
+  }
+
   network_device {
     bridge   = var.network_bridge
     model    = local.recipe.nic_model
