@@ -12,7 +12,6 @@ variable "pve_api_url" {
 variable "pve_token_id" {
   description = "Proxmox API token ID, e.g. root@pam!terraform"
   type        = string
-  sensitive   = true
 }
 
 variable "pve_token_secret" {
@@ -41,50 +40,71 @@ variable "pve_ssh_username" {
 
 # --- VM identity -------------------------------------------------------------
 
-variable "vm_name" {
-  description = "VM name / hostname."
+variable "vm_type" {
+  description = "Recipe: talos, linux, win11 or custom. VM name becomes <vm_type>-<workload_name>."
   type        = string
 }
 
+variable "workload_name" {
+  description = "Workload name used in the VM name."
+  type        = string
+}
+
+variable "iso_file_name" {
+  description = "File name of the ISO already uploaded to iso_datastore_id."
+  type        = string
+}
+
+variable "custom_recipe" {
+  description = "Full recipe, required when vm_type = \"custom\" (all fields). See pve-vm/variables-vm.tf."
+  type = object({
+    os_type        = string, bios = string, machine = string
+    efi            = bool, secure_boot = bool, tpm = bool, cloud_init = bool, agent = bool
+    disk_interface = string, scsi_hardware = string, nic_model = string
+    cpu            = number, memory = number, disk_size = number
+  })
+  default = null
+}
+
 variable "vmid" {
-  description = "Proxmox VMID."
+  description = "Optional fixed VMID. Null = stable random ID in 1000-7999."
   type        = number
+  default     = null
 }
 
 variable "vm_description" {
   description = "Human-readable VM description."
   type        = string
-  default     = "Talos VM — managed by Terraform"
+  default     = "Managed by Terraform"
 }
 
 variable "tags" {
-  description = "Tags applied to the VM."
+  description = "Tags applied to the VM (vm_type is added automatically)."
   type        = list(string)
-  default     = ["terraform", "talos"]
+  default     = ["terraform"]
 }
 
-# --- VM sizing ---------------------------------------------------------------
+# --- VM sizing (null = recipe default) ---------------------------------------
 
 variable "cpu" {
-  description = "vCPU cores."
-  type        = number
-  default     = 2
+  type    = number
+  default = null
 }
 
 variable "memory" {
   description = "Memory in MiB."
   type        = number
-  default     = 2048
+  default     = null
 }
 
 variable "disk_size" {
   description = "Boot disk size in GiB."
   type        = number
-  default     = 32
+  default     = null
 }
 
 variable "cpu_type" {
-  description = "QEMU CPU type. 'host' gives best performance; use a stable model for live migration."
+  description = "QEMU CPU type."
   type        = string
   default     = "host"
 }
@@ -92,25 +112,17 @@ variable "cpu_type" {
 # --- Storage -----------------------------------------------------------------
 
 variable "vm_datastore_id" {
-  description = "Proxmox datastore for the VM boot disk (e.g. local-lvm, local-zfs, ceph)."
-  type        = string
-  default     = "local-lvm"
+  type    = string
+  default = "local-lvm"
 }
 
 variable "cloudinit_datastore_id" {
-  description = "Proxmox datastore that holds the cloud-init drive."
-  type        = string
-  default     = "local-lvm"
-}
-
-variable "disk_interface" {
-  description = "Disk bus/interface for the VM boot disk (e.g. scsi0, virtio0)."
-  type        = string
-  default     = "scsi0"
+  type    = string
+  default = "local-lvm"
 }
 
 variable "iso_datastore_id" {
-  description = "Proxmox datastore for the downloaded Talos ISO. Must support 'iso' content (e.g. local), not block storage."
+  description = "Datastore holding the ISO (must support 'iso' content)."
   type        = string
   default     = "local"
 }
@@ -130,8 +142,9 @@ variable "vlan_id" {
 }
 
 variable "ip_address" {
-  description = "Static IPv4 address for the VM."
+  description = "Static IPv4 address (cloud_init recipes such as talos). Null = DHCP."
   type        = string
+  default     = null
 }
 
 variable "network_prefix" {
@@ -141,8 +154,9 @@ variable "network_prefix" {
 }
 
 variable "gateway" {
-  description = "Default gateway for the VM."
+  description = "Default gateway (needed with ip_address)."
   type        = string
+  default     = null
 }
 
 variable "dns_servers" {
@@ -150,23 +164,3 @@ variable "dns_servers" {
   type        = list(string)
   default     = ["1.1.1.1", "8.8.8.8"]
 }
-
-# --- Talos -------------------------------------------------------------------
-
-# variable "talos_version" {
-#   description = "Talos Linux version (used to name the ISO and derive the download URL)."
-#   type        = string
-#   default     = "v1.9.2"
-# }
-
-# variable "talos_image_factory_schematic" {
-#   description = "Talos Image Factory schematic ID. Default is the stock schematic (no system extensions); generate your own at https://factory.talos.dev."
-#   type        = string
-#   default     = "376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba"
-# }
-
-# variable "talos_iso_url" {
-#   description = "Override for the full Talos nocloud ISO download URL. When null it is derived from talos_image_factory_schematic + talos_version."
-#   type        = string
-#   default     = null
-# }

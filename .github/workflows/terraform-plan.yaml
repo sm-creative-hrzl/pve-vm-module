@@ -10,8 +10,6 @@ on:
     branches: [main]
     paths:
       - "**.tf"
-      - "**.tftpl"
-      - "manifests/**"
       - ".github/workflows/**"
   workflow_dispatch:
     inputs:

@@ -1,6 +1,15 @@
 # pve-vm-module
 
-Terraform configuration that provisions a single Proxmox VE VM pre-configured for [Talos Linux](https://www.talos.dev/). The VM boots from a Talos nocloud ISO in maintenance mode, after which you apply a machine config with `talosctl`.
+Terraform module that provisions a single Proxmox VE VM from a pre-uploaded ISO. Hardware settings come from a recipe picked with `vm_type`:
+
+| `vm_type` | OS | Firmware / machine | Notes |
+|---|---|---|---|
+| `talos` | Talos Linux | OVMF / q35 | cloud-init static IP, no guest agent |
+| `linux` | Generic Linux installer | OVMF / q35 | DHCP, guest agent |
+| `win11` | Windows 11 | OVMF / q35, TPM 2.0, secure boot | sata disk + e1000e NIC (no extra drivers needed) |
+| `custom` | anything | `custom_recipe` | every field required (testing/special cases) |
+
+Recipes live in `pve-vm/locals.tf`. VM name is `<vm_type>-<workload_name>`; VMID is a stable random number in 1000-7999 unless `vmid` is set. `pve_node` defaults to `pve-nzxt`. ISOs are never downloaded: upload first, then set `iso_file_name`.
 
 State is stored in a MinIO-backed S3-compatible bucket. Deployments are driven by GitHub Actions workflows that run on a self-hosted runner with network access to the homelab.
 
@@ -15,7 +24,7 @@ State is stored in a MinIO-backed S3-compatible bucket. Deployments are driven b
 ├── input.tfvars          # Example/default var file committed to the repo
 └── pve-vm/               # Reusable child module
     ├── variables-vm.tf
-    ├── variables-talos-image.tf
+    ├── locals.tf         # VM recipes
     ├── resources-vm.tf   # proxmox_virtual_environment_vm resource
     ├── outputs.tf
     └── providers.tf      # Provider version constraint
@@ -26,7 +35,7 @@ State is stored in a MinIO-backed S3-compatible bucket. Deployments are driven b
 | Requirement | Notes |
 |---|---|
 | Self-hosted GitHub runner | Must have network access to Proxmox and MinIO |
-| Talos nocloud ISO | Upload to Proxmox manually as `talos-<version>-nocloud-amd64.iso` in the ISO datastore |
+| ISO | Upload to the Proxmox ISO datastore manually; pass its file name as `iso_file_name` |
 | MinIO bucket | Default: `terraform-state`, key `pve-vm/terraform.tfstate` |
 | Proxmox API token | Needs VM create/delete permissions on the target node |
 
@@ -95,18 +104,21 @@ Manual-only (`workflow_dispatch`). Requires the `DESTROY_VM` organisation variab
 
 | Variable | Type | Default | Description |
 |---|---|---|---|
-| `vm_name` | `string` | — | VM name / hostname |
-| `vmid` | `number` | — | Proxmox VMID |
-| `vm_description` | `string` | `Talos VM — managed by Terraform` | Human-readable description |
-| `tags` | `list(string)` | `["terraform", "talos"]` | Tags applied to the VM |
+| `vm_type` | `string` | — | `talos`, `linux`, `win11` or `custom` |
+| `workload_name` | `string` | — | VM is named `<vm_type>-<workload_name>` |
+| `iso_file_name` | `string` | — | Pre-uploaded ISO file name |
+| `custom_recipe` | `object` | `null` | Required for `custom`; all fields set |
+| `vmid` | `number` | random 1000-7999 | Optional fixed VMID |
+| `vm_description` | `string` | `Managed by Terraform` | Description |
+| `tags` | `list(string)` | `["terraform"]` | Tags (`vm_type` added automatically) |
 
 ### VM sizing
 
 | Variable | Type | Default | Description |
 |---|---|---|---|
-| `cpu` | `number` | `2` | vCPU cores |
-| `memory` | `number` | `2048` | Memory in MiB |
-| `disk_size` | `number` | `32` | Boot disk size in GiB |
+| `cpu` | `number` | recipe default | vCPU cores |
+| `memory` | `number` | recipe default | Memory in MiB |
+| `disk_size` | `number` | recipe default | Boot disk size in GiB |
 | `cpu_type` | `string` | `host` | QEMU CPU type |
 
 ### Storage
@@ -115,7 +127,6 @@ Manual-only (`workflow_dispatch`). Requires the `DESTROY_VM` organisation variab
 |---|---|---|---|
 | `vm_datastore_id` | `string` | `local-lvm` | Datastore for the boot disk |
 | `cloudinit_datastore_id` | `string` | `local-lvm` | Datastore for the cloud-init drive |
-| `disk_interface` | `string` | `scsi0` | Disk bus/interface |
 | `iso_datastore_id` | `string` | `local` | Datastore holding the Talos ISO |
 
 ### Networking
@@ -124,16 +135,10 @@ Manual-only (`workflow_dispatch`). Requires the `DESTROY_VM` organisation variab
 |---|---|---|---|
 | `network_bridge` | `string` | `vmbr0` | Proxmox bridge interface |
 | `vlan_id` | `number` | `null` | Optional VLAN tag |
-| `ip_address` | `string` | — | Static IPv4 address |
+| `ip_address` | `string` | `null` (DHCP) | Static IPv4, cloud-init recipes only |
 | `network_prefix` | `number` | `24` | Network prefix length |
-| `gateway` | `string` | — | Default gateway |
+| `gateway` | `string` | `null` | Default gateway |
 | `dns_servers` | `list(string)` | `["1.1.1.1", "8.8.8.8"]` | DNS servers |
-
-### Talos image
-
-| Variable | Type | Default | Description |
-|---|---|---|---|
-| `talos_version` | `string` | `v1.9.2` | Talos version; must match the ISO filename on Proxmox |
 
 ## Outputs
 
@@ -149,18 +154,16 @@ Manual-only (`workflow_dispatch`). Requires the `DESTROY_VM` organisation variab
 1. Upload the Talos nocloud ISO to your Proxmox ISO datastore:
 
    ```
-   talos-v1.9.2-nocloud-amd64.iso
+   talos-v1.14.7-nocloud-amd64.iso
    ```
+   then set `vm_type` and `iso_file_name` in the var file.
 
 2. Copy `input.tfvars` and fill in the required values:
 
    ```hcl
-   vm_name        = "talos-node-01"
-   vmid           = 8000
-   ip_address     = "10.10.20.20"
-   network_prefix = 24
-   gateway        = "10.10.20.1"
-   dns_servers    = ["10.10.20.1", "1.1.1.1"]
+   vm_type        = "talos"
+   workload_name  = "node-01"
+   iso_file_name  = "talos-v1.14.7-nocloud-amd64.iso"
    ```
 
 3. Run the `terraform-deploy` workflow from **Actions → terraform-deploy → Run workflow**, or apply locally:
