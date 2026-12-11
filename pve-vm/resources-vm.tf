@@ -88,6 +88,7 @@ resource "proxmox_virtual_environment_vm" "this" {
     for_each = local.recipe.cloud_init ? [1] : []
     content {
       datastore_id = var.cloudinit_datastore_id
+      interface    = "ide0" # provider defaults to ide2, which the cdrom owns; q35 only has ide0/ide2
 
       ip_config {
         ipv4 {
