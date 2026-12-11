@@ -10,7 +10,7 @@ resource "proxmox_virtual_environment_vm" "this" {
   scsi_hardware = "virtio-scsi-single"
 
   agent {
-    enabled = false
+    enabled = true
   }
 
   operating_system {
