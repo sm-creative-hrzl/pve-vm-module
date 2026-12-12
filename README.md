@@ -30,6 +30,10 @@ State is stored in a MinIO-backed S3-compatible bucket. Deployments are driven b
     └── providers.tf      # Provider version constraint
 ```
 
+## Provisioning template
+
+`templates/provision-ubuntu-debian.sh` is the base post-install script for `linux` (Ubuntu/Debian) VMs: English locale, CH_DE keyboard, user/password from `VM_USER`/`VM_PASSWORD` (use org-level secrets), qemu-guest-agent and Docker. Copy it into the consuming repo and add app installs at the bottom. Example: `vm-docker`.
+
 ## Prerequisites
 
 | Requirement | Notes |
