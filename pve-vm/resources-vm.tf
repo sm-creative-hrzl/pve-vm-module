@@ -12,10 +12,11 @@ resource "proxmox_virtual_environment_vm" "this" {
   description = var.description
   tags        = distinct(concat(var.tags, [var.vm_type]))
 
-  on_boot       = true
-  bios          = local.recipe.bios
-  machine       = local.recipe.machine
-  scsi_hardware = local.recipe.scsi_hardware
+  on_boot         = true
+  keyboard_layout = var.keyboard_layout
+  bios            = local.recipe.bios
+  machine         = local.recipe.machine
+  scsi_hardware   = local.recipe.scsi_hardware
 
   agent {
     enabled = local.recipe.agent

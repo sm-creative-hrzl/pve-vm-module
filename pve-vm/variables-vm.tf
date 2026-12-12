@@ -161,3 +161,9 @@ variable "user_data_file_id" {
   type        = string
   default     = null
 }
+
+variable "keyboard_layout" {
+  description = "Proxmox console (VNC) keyboard layout, e.g. de-ch. null = Proxmox default. Controls how typed characters reach the guest; the guest's own layout is set inside the OS."
+  type        = string
+  default     = null
+}
