@@ -19,7 +19,11 @@ resource "proxmox_virtual_environment_vm" "this" {
 
   agent {
     enabled = local.recipe.agent
-    timeout = var.agent_timeout
+    timeout = "2m" # don't block create for the 15m default if the agent never starts
+
+    wait_for_ip {
+      disabled = !var.wait_for_agent_ip
+    }
   }
 
   operating_system {

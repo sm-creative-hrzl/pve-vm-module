@@ -150,8 +150,8 @@ variable "dns_servers" {
   default     = ["1.1.1.1", "8.8.8.8"]
 }
 
-variable "agent_timeout" {
-  description = "How long the provider waits for the QEMU guest agent to publish interfaces on create. Use a short value (e.g. 1s) for installer-ISO VMs, where no agent runs yet."
-  type        = string
-  default     = "2m"
+variable "wait_for_agent_ip" {
+  description = "Wait for the QEMU guest agent to report an IP on create/refresh. Set false for installer-ISO VMs, where no agent runs yet."
+  type        = bool
+  default     = true
 }
