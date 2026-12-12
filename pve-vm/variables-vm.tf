@@ -155,3 +155,9 @@ variable "wait_for_agent_ip" {
   type        = bool
   default     = true
 }
+
+variable "user_data_file_id" {
+  description = "Optional snippet (e.g. local:snippets/user-data.yaml) attached as a cloud-init NoCloud drive. For installer ISOs this carries the Ubuntu autoinstall config, so the OS installs unattended."
+  type        = string
+  default     = null
+}

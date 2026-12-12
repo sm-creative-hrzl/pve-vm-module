@@ -89,10 +89,11 @@ resource "proxmox_virtual_environment_vm" "this" {
   }
 
   dynamic "initialization" {
-    for_each = local.recipe.cloud_init ? [1] : []
+    for_each = local.recipe.cloud_init || var.user_data_file_id != null ? [1] : []
     content {
-      datastore_id = var.cloudinit_datastore_id
-      interface    = "ide0" # provider defaults to ide2, which the cdrom owns; q35 only has ide0/ide2
+      datastore_id      = var.cloudinit_datastore_id
+      user_data_file_id = var.user_data_file_id
+      interface         = "ide0" # provider defaults to ide2, which the cdrom owns; q35 only has ide0/ide2
 
       ip_config {
         ipv4 {

@@ -34,6 +34,8 @@ State is stored in a MinIO-backed S3-compatible bucket. Deployments are driven b
 
 `templates/provision-ubuntu-debian.sh` is the base post-install script for `linux` (Ubuntu/Debian) VMs: English locale, CH_DE keyboard, user/password from `VM_USER`/`VM_PASSWORD` (use org-level secrets), qemu-guest-agent and Docker. Copy it into the consuming repo and add app installs at the bottom. Example: `vm-docker`.
 
+For an unattended Ubuntu install, upload an autoinstall `user-data` snippet and pass it as `user_data_file_id` (e.g. `local:snippets/user-data.yaml`). It is attached as a cloud-init (NoCloud) drive that the live-server installer picks up. Example: `vm-docker`.
+
 ## Prerequisites
 
 | Requirement | Notes |
